@@ -70,9 +70,7 @@ const PLAYERS=[
  {id:"boticaria",name:"La boticaria",order:["olfato","gusto","oido","tacto","vista"]},
  {id:"musico",name:"El músico de la banda",order:["gusto","oido","tacto","vista","olfato"]},
  {id:"cartero",name:"El cartero",order:["oido","tacto","vista","olfato","gusto"]},
- {id:"viajera",name:"La viajera",order:["tacto","vista","olfato","gusto","oido"]},
- {id:"periodista",name:"El periodista",order:["olfato","tacto","oido","vista","gusto"]},
- {id:"vecina",name:"La vecina cotilla",order:["gusto","vista","tacto","olfato","oido"]}];
+ {id:"viajera",name:"La viajera",order:["tacto","vista","olfato","gusto","oido"]}];
 const me=()=>PLAYERS.find(p=>p.id===S.who);
 const SUSPECTS=[
  {id:"aurelia",name:"Aurelia Luz",job:"Fotógrafa y dueña del estudio"},
@@ -143,6 +141,7 @@ function intro(){
  <p>Mañana se inaugura la primera exposición de fotografía del pueblo. La pieza estrella es la placa del primer daguerrotipo que se hizo aquí.</p>
  <p>Esta noche, a las 9, alguien la ha robado del estudio <i>Fotografía La Luz</i>. El inspector necesita tu ayuda.</p>
  <p>Supera las 5 pruebas de los sentidos para reunir pistas. Después, acusa al culpable. <b>Solo tienes una acusación.</b> Gana quien acierte primero.</p>
+ <p class="muted">Dos vecinos no han podido venir, pero dejaron notas escondidas por la casa: búscalas, también son pistas.</p>
  <p class="muted">Cada uno juega con su móvil. No cierres esta pestaña: si se cierra, al volver a abrirla seguirás donde lo dejaste.</p></div>
  <div class="card"><h2>¿Quién eres?</h2><p class="muted">Elige el vecino de tu ficha.</p>
  ${PLAYERS.map(p=>`<button class="btn alt" data-t="${p.id}">${p.name}</button>`).join("")}</div>`;
@@ -172,7 +171,7 @@ function solvedView(sid,r){
  app.innerHTML=topbar()+`<div class="card"><div class="sello">RESUELTO</div><div class="kicker">${st.sense}</div><h2>¡Correcto!</h2>
  <div class="pista"><b>Nueva pista para el expediente:</b><br>${r.pista}</div>
  <p class="muted">${r.dato}</p>
- <p class="muted">Recuerda: las pistas solas no lo dicen todo. Habla con los demás vecinos y sus chismes.</p>
+ <p class="muted">Recuerda: las pistas solas no lo dicen todo. Habla con los demás vecinos y busca las notas escondidas por la casa.</p>
  <button class="btn" id="next">${S.idx+1<order.length?"Siguiente prueba →":"Ir a la acusación →"}</button></div>`;
  bindTop();
  $("#next").onclick=()=>{S.idx++;save();render()};
@@ -194,7 +193,7 @@ function acusacion(){
  app.innerHTML=topbar()+`<div class="card"><div class="kicker">El momento de la verdad</div><h2>⚖ La acusación</h2>
  <p>Has superado todas las pruebas. Además, al registrar el estudio el inspector ha encontrado algo más:</p>
  ${(()=>{const m=dec("motivo:todo",BLOBS.motivo);return m?`<div class="pista"><b>🗑 Hallazgo final:</b> ${m.pista}</div>`:""})()}
- <p>Revisa el expediente y tu chisme. Puedes negociar con otros vecinos si te falta información. <b>Solo puedes acusar una vez.</b></p>
+ <p>Revisa el expediente, tu chisme y las notas escondidas que hayas encontrado. Puedes negociar con otros vecinos si te falta información. <b>Solo puedes acusar una vez.</b></p>
  ${susHTML()}<button class="btn" id="acc" disabled>Acusar</button></div>`;
  bindTop();
  app.querySelectorAll(".sus button").forEach(b=>b.onclick=()=>{sel=b.dataset.s;app.querySelectorAll(".sus button").forEach(x=>x.classList.toggle("sel",x===b));$("#acc").disabled=false;$("#acc").textContent="Acusar a "+SUSPECTS.find(s=>s.id===sel).name});
