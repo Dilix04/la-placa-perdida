@@ -41,7 +41,8 @@ ol.steps{padding-left:22px;margin:0 0 12px} ol.steps li{margin-bottom:6px}
 .grid div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;background:#fffaf0;border:1px solid var(--line);font-weight:bold;font-size:clamp(14px,4.4vw,20px);border-radius:3px;cursor:pointer}
 .grid div.on{background:var(--ink2);color:var(--paper);border-color:var(--ink2)}
 .words{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
-.words span{font-size:14px;padding:2px 8px;border:1px solid var(--line);border-radius:20px;background:#fffaf0}
+.words button{font:inherit;font-size:15px;color:var(--ink);padding:6px 12px;min-height:34px;border:1px solid var(--line);border-radius:20px;background:#fffaf0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.words button.done{text-decoration:line-through;text-decoration-thickness:2px;color:var(--ink2);background:var(--paper2);opacity:.65}
 .morse{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 10px;font-family:"Courier New",monospace;font-size:15px;margin:10px 0}
 .sus{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .sus button{background:#fffaf0;border:1.5px solid var(--line);border-radius:6px;padding:12px 8px;font:inherit;color:var(--ink);text-align:center;cursor:pointer}
@@ -74,9 +75,9 @@ const STAGES={
  vista:{icon:"👁",sense:"Vista",title:"El cuarto de revelado",
   body:`<p>En el cuarto de revelado alguien ha dejado un negativo lleno de letras. Escondidas entre ellas hay 11 palabras del oficio.</p>
   <p>Tocad las letras para marcarlas. Cuando tengáis todas las palabras, <b>las letras que sobran</b>, leídas en orden, os dan la respuesta.</p>
-  <div class="words">${WORDS.map(w=>`<span>${w}</span>`).join("")}</div>
+  <div class="words" id="words">${WORDS.map((w,i)=>`<button type="button" data-w="${i}">${w}</button>`).join("")}</div>
   <div class="grid" id="grid"></div>
-  <p class="muted">Las palabras pueden ir en horizontal, vertical o diagonal, y también al revés.</p>`,
+  <p class="muted">Las palabras pueden ir en horizontal o vertical, y también al revés. Tocad una palabra de la lista para tacharla cuando la encontréis.</p>`,
   hint:"Leed las letras que sobran de izquierda a derecha y de arriba abajo. Son tres palabras: lo que significa «fotografía» en griego."},
  olfato:{icon:"👃",sense:"Olfato",title:"Los frascos del laboratorio",
   body:`<p>En la mesa del laboratorio hay <b>5 frascos numerados</b>. No miréis dentro: solo se huelen.</p>
@@ -226,7 +227,10 @@ function final(){
 /* ---------- sopa de letras ---------- */
 function buildGrid(){const g=$("#grid");if(!S.grid||S.grid.length!==81)S.grid=Array(81).fill(0);
  g.innerHTML=GRID.join("").split("").map((c,i)=>`<div data-i="${i}" class="${S.grid[i]?"on":""}">${c}</div>`).join("");
- g.querySelectorAll("div").forEach(d=>d.onclick=()=>{const i=+d.dataset.i;S.grid[i]=S.grid[i]?0:1;d.classList.toggle("on");save()})}
+ g.querySelectorAll("div").forEach(d=>d.onclick=()=>{const i=+d.dataset.i;S.grid[i]=S.grid[i]?0:1;d.classList.toggle("on");save()});
+ if(!S.found||S.found.length!==WORDS.length)S.found=Array(WORDS.length).fill(0);
+ document.querySelectorAll("#words button").forEach(b=>{const i=+b.dataset.w;b.classList.toggle("done",!!S.found[i]);b.setAttribute("aria-pressed",!!S.found[i]);
+  b.onclick=()=>{S.found[i]=S.found[i]?0:1;b.classList.toggle("done",!!S.found[i]);b.setAttribute("aria-pressed",!!S.found[i]);save()}})}
 
 /* ---------- morse ---------- */
 const MC={A:".-",B:"-...",C:"-.-.",D:"-..",E:".",F:"..-.",G:"--.",H:"....",I:"..",J:".---",K:"-.-",L:".-..",M:"--",N:"-.",O:"---",P:".--.",Q:"--.-",R:".-.",S:"...",T:"-",U:"..-",V:"...-",W:".--",X:"-..-",Y:"-.--",Z:"--.."};
