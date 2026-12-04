@@ -72,6 +72,9 @@ const PLAYERS=[
  {id:"cartero",name:"El cartero",order:["oido","tacto","vista","olfato","gusto"]},
  {id:"viajera",name:"La viajera",order:["tacto","vista","olfato","gusto","oido"]}];
 const me=()=>PLAYERS.find(p=>p.id===S.who);
+/* el chisme de cada vecino no aparece hasta que ha superado 3 pruebas */
+const CHISME_TRAS=3;
+const CHISMES={"boticaria":"31Fdynnjl/PpPA9QdDggHzG/jaWGmiMeR963o7TjR5S0VaMWiFQ4Ee3T58St5SC2cTDcoHr1/rO5y4OYwhF2yHMaKR5A6BNclCzVvDkvnqkICFOAoF+xoaRh5HBbd7Eafw==","cartero":"Zk8yqT5p3BlL3WVLKWXO1491+DRXlMqfZEcwBSbisaFmIdFi3zE2/XYpoUyKR7IuU0HskeKPzAX1jhscgyYmqY39+6gpHXeAjQg=","maestra":"7ryD9OO7p4+h4OpsaaTLtWKDC8+AOZZONNT6BzhG7I7nBS2g6zZnLhSEpgZsDf9NtheB6GSSwsbwCoyZvUvjhEFZqPQ5TOGuYQEmSn29FJJMJQWQvANFYZFnf/gavL4wUf8LncT3iUFK0/2Ut6uBPP2EJgF/msw=","musico":"nwJVQBuZ5ytFdD3/4dz4SqMYySsmrujecq8Hj/C5yS+w5HaE0YlB1dV/x9lRkvjsJJlLyfwdZ4EK67LeBzag/jZ8BjZRCUCY0osfzUWJVRjdPUxrq4yuaBWmw1I=","viajera":"YHVc+jczlb6xPREajynxp3f5ZV14VyCC78oBT0FCWiottX7QZcd2i4qovsZWt2plZEeji/76FnjwG99xNZoiRNL09nZpQUPi+ftczw6dncKn8Zc="};
 const SUSPECTS=[
  {id:"aurelia",name:"Aurelia Luz",job:"Fotógrafa y dueña del estudio"},
  {id:"ferran",name:"Ferrán Coll",job:"Coleccionista de antigüedades"},
@@ -121,6 +124,11 @@ function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=s=>document.querySelector(s);
 const app=$("#app");
+function nSolved(){return me().order.filter(s=>S.solved[s]).length}
+function chismeTxt(){const c=dec("chisme:"+S.who,CHISMES[S.who]);return c?c.texto:""}
+function chismeHTML(){const faltan=CHISME_TRAS-nSolved();
+ if(faltan>0)return `<p class="muted">Con los nervios del robo, al principio de la noche se te pasó por alto un detalle importante. Todavía no consigues recordarlo… Supera ${faltan===1?"1 prueba más":faltan+" pruebas más"} y quizá te venga a la memoria.</p>`;
+ return `<div class="pista"><b>🗣 Tu chisme:</b> ${chismeTxt()}</div><p class="muted">Es secreto: tú decides cuándo y con quién compartirlo. Te servirá para entender las pistas del robo… y quizá otro vecino pueda darte algo a cambio.</p>`}
 function hhmm(t){const d=new Date(t);return d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
 function topbar(){const order=me().order;return `<div class="top"><span>${me().name}</span><button id="exp">📁 Expediente</button></div>
  <div class="progress">${order.map((s,i)=>`<span class="${S.solved[s]?"done":(i===S.idx?"now":"")}"></span>`).join("")}</div>`}
@@ -131,7 +139,7 @@ function render(){
  if(!me())return intro();
  const order=me().order;
  if(S.view==="exp")return expediente();
- if(S.idx<order.length)return stage(order[S.idx]);
+ if(S.idx<order.length){const sid=order[S.idx];return S.solved[sid]?solvedView(sid,S.solved[sid]):stage(sid)}
  if(!S.acc)return acusacion();
  if(!S.fin)return carta();
  return final();
@@ -141,6 +149,7 @@ function intro(){
  <p>Mañana se inaugura la primera exposición de fotografía del pueblo. La pieza estrella es la placa del primer daguerrotipo que se hizo aquí.</p>
  <p>Esta noche, a las 9, alguien la ha robado del estudio <i>Fotografía La Luz</i>. El inspector necesita tu ayuda.</p>
  <p>Supera las 5 pruebas de los sentidos para reunir pistas. Después, acusa al culpable. <b>Solo tienes una acusación.</b> Gana quien acierte primero.</p>
+ <p class="muted">Con los nervios del robo, aún no recuerdas el detalle que sabes del caso (tu chisme). Te vendrá a la memoria después de superar 3 pruebas.</p>
  <p class="muted">Dos vecinos no han podido venir, pero dejaron notas escondidas por la casa: búscalas, también son pistas.</p>
  <p class="muted">Cada uno juega con su móvil. No cierres esta pestaña: si se cierra, al volver a abrirla seguirás donde lo dejaste.</p></div>
  <div class="card"><h2>¿Quién eres?</h2><p class="muted">Elige el vecino de tu ficha.</p>
@@ -172,9 +181,11 @@ function solvedView(sid,r){
  <div class="pista"><b>Nueva pista para el expediente:</b><br>${r.pista}</div>
  <p class="muted">${r.dato}</p>
  <p class="muted">Recuerda: las pistas solas no lo dicen todo. Habla con los demás vecinos y busca las notas escondidas por la casa.</p>
+ ${(nSolved()>=CHISME_TRAS&&!S.chismeVisto)?`<div class="pista" style="border-style:solid"><b>💭 ¡Ahora lo recuerdas!</b><br>Al principio de la noche, con los nervios del robo, se te pasó por alto un detalle. Ahora, después de unas cuantas pruebas, por fin te viene a la memoria:<br><br><i>${chismeTxt()}</i></div>
+ <p class="muted">Queda guardado en tu 📁 Expediente. Es secreto: tú decides con quién compartirlo.</p>`:""}
  <button class="btn" id="next">${S.idx+1<order.length?"Siguiente prueba →":"Ir a la acusación →"}</button></div>`;
  bindTop();
- $("#next").onclick=()=>{S.idx++;save();render()};
+ $("#next").onclick=()=>{if(nSolved()>=CHISME_TRAS)S.chismeVisto=true;S.idx++;save();render()};
 }
 function pistasHTML(){const order=me().order;const list=order.filter(s=>S.solved[s]).map(s=>`<div class="pista"><b>${STAGES[s].icon} ${STAGES[s].sense}:</b> ${S.solved[s].pista}</div>`);
  if(order.every(s=>S.solved[s])){const m=dec("motivo:todo",BLOBS.motivo);if(m)list.push(`<div class="pista"><b>🗑 Hallazgo final:</b> ${m.pista}</div>`)}
@@ -183,6 +194,7 @@ function susHTML(sel){return `<div class="sus">${SUSPECTS.map(s=>`<button data-s
 function expediente(){
  app.innerHTML=`<div class="top"><span>Expediente del caso</span><button id="back">← Volver</button></div>
  <div class="card"><h2>📁 Sospechosos</h2>${susHTML()}</div>
+ <div class="card"><h2>💭 Tu chisme</h2>${chismeHTML()}</div>
  <div class="card"><h2>Pistas reunidas</h2>${pistasHTML()}</div>`;
  app.querySelectorAll(".sus button").forEach(b=>b.disabled=true);
  $("#back").onclick=()=>{S.view=null;save();render()};
